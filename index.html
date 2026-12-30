@@ -565,6 +565,26 @@
   #btn-mute .muted, #btn-mute[aria-pressed="true"] .audible { display: none; }
   #btn-fullscreen[aria-pressed="true"] .contract, #btn-mute[aria-pressed="true"] .muted { display: block; }
   #btn-pause { color: #ffde9b; border-color: rgba(245,185,66,.46); }
+  #display-status {
+    position: absolute;
+    z-index: 36;
+    top: calc(var(--st) + 54px);
+    left: 50%;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: 92%;
+    text-align: center;
+    padding: 9px 14px;
+    color: #fff1cf;
+    font-size: 13px;
+    line-height: 1.4;
+    background: #181320f5;
+    border: 1px solid #f5b94270;
+    border-radius: 9px;
+    box-shadow: 0 3px 14px #08051055;
+    pointer-events: none;
+  }
+  #display-status:empty, .fighting #display-status { display: none; }
   .fighting #top-controls {
     left: calc(10px + var(--sl));
     justify-content: space-between;
@@ -749,6 +769,8 @@
       <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>
     </button>
   </div>
+
+  <div id="display-status" role="status" aria-live="polite"></div>
 
   <!-- Mobile / Touch Virtual Controls -->
   <div id="touch-layer">
@@ -4017,7 +4039,10 @@ const GameView = {
     screen.orientation?.addEventListener?.("change", refresh);
     const fullChanged = () => {
       this.resize();
-      if (this.full() && this.playing) this.lock();
+      if (this.full()) {
+        document.getElementById("display-status").textContent = "";
+        if (this.playing) this.lock();
+      }
       if (!this.full()) {
         this.automaticFull = false;
         this.unlock();
@@ -4036,19 +4061,34 @@ const GameView = {
     return !!(document.fullscreenElement || document.webkitFullscreenElement);
   },
 
+  showFullFallback() {
+    const note = document.getElementById("display-status");
+    note.textContent = this.phone
+      ? "Full screen unavailable. Hold your phone sideways to play."
+      : "Full screen unavailable. You can still play in this window.";
+    clearTimeout(this.noteTimer);
+    this.noteTimer = setTimeout(() => { note.textContent = ""; }, 3600);
+  },
+
   async enterFull(automatic) {
     const el = document.documentElement;
     if (this.full() || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return;
     this.automaticFull = automatic;
+    const note = document.getElementById("display-status");
+    note.textContent = "";
     try {
-      if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
-      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
-      else this.automaticFull = false;
+      if (el.requestFullscreen) {
+        if (this.phone) await el.requestFullscreen({ navigationUI: "hide" });
+        else await el.requestFullscreen();
+      } else if (el.webkitRequestFullscreen) {
+        await el.webkitRequestFullscreen();
+      }
     } catch {
-      // Embedded browsers may prohibit full screen. The rotated layout still works.
+      // Fullscreen can be denied even when the API is present. Rotation is independent.
       this.automaticFull = false;
-      this.resize();
     }
+    this.resize();
+    if (!automatic && !this.full()) this.showFullFallback();
   },
 
   async leaveFull() {
@@ -4080,6 +4120,7 @@ const GameView = {
   sync() {
     const wasPlaying = this.playing;
     this.playing = Game.mode !== "menu";
+    document.getElementById("display-status").textContent = "";
     Input.clear();
     this.resize();
     if (this.playing && !wasPlaying && this.phone) {
