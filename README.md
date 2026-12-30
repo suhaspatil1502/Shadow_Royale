@@ -49,7 +49,11 @@ A single-file 2D side-view silhouette martial-arts and weapon fighting game buil
 | Pause | `Esc` or `P` |
 
 ### Mobile (Touch)
-- Virtual analog joystick on the left + Roll button, with ergonomic action buttons on the right (auto-detected on touch devices or toggled in **Settings**).
+
+- Choose **Quick Duel → Start Duel** or **Campaign → Enter Duel** and hold your phone sideways. The game requests full screen on phones and keeps the fight in landscape even if the browser stays in portrait.
+- If the game appears upside down while the browser is locked in portrait, tap **Pause → Flip** and resume. The full-screen button is in the menu and pause screen on supported devices.
+- Drag the left stick to move, up to jump or down to crouch. **Roll** and **Kunai** sit beside the stick. Use the six buttons on the right for attacks, block and rage. Hold **Slash** for a heavy attack or tap **Block** just before impact to parry.
+- Touch controls appear automatically. You can change this under **Settings & Controls → On-Screen Touch Pad**.
 
 ---
 

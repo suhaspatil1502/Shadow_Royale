@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="theme-color" content="#090712">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>SHADOW ROYALE — Shadows of the Eclipse</title>
 <style>
@@ -34,13 +35,20 @@
     background: var(--bg-abyss);
     color: var(--text-main);
     font-family: "Segoe UI", "Trebuchet MS", system-ui, -apple-system, sans-serif;
-    touch-action: none;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+  body {
+    padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
+             env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   }
 
   #game-root {
-    position: relative;
-    width: 100vw;
-    height: 100vh;
+    position: fixed;
+    inset: 0 auto auto 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
     overflow: hidden;
     background: #050508;
   }
@@ -56,11 +64,12 @@
   /* Top quick utility bar during menus & combat */
   #top-controls {
     position: absolute;
-    top: 12px;
-    right: 14px;
+    top: calc(6px + var(--st));
+    right: calc(10px + var(--sr));
     z-index: 35;
     display: flex;
-    gap: 8px;
+    gap: 6px;
+    pointer-events: none;
   }
 
   .icon-btn {
@@ -68,7 +77,6 @@
     border: 1px solid rgba(255, 255, 255, 0.18);
     color: #f3f4f6;
     border-radius: 8px;
-    padding: 7px 12px;
     font-size: 13px;
     font-weight: 700;
     letter-spacing: 0.06em;
@@ -95,7 +103,6 @@
     display: none;
     align-items: center;
     justify-content: center;
-    padding: 18px;
     background: radial-gradient(circle at center, rgba(8, 8, 14, 0.38) 0%, rgba(4, 4, 9, 0.84) 100%);
   }
 
@@ -105,7 +112,7 @@
 
   .panel {
     width: min(960px, 96vw);
-    max-height: 90vh;
+    max-height: 100%;
     overflow-y: auto;
     background: var(--panel-bg);
     border: 1px solid var(--panel-border);
@@ -515,98 +522,204 @@
     color: #fff;
   }
 
-  /* Touch Controls Overlay */
+  /* Both the game and the controls use the same visual viewport, including
+     when the browser keeps the document in portrait during a landscape duel. */
+  #game-root {
+    --st: 0px;
+    --sr: 0px;
+    --sb: 0px;
+    --sl: 0px;
+    --pad: 12px;
+    --key: 58px;
+    --stick: 120px;
+    -webkit-text-size-adjust: 100%;
+    transform-origin: top left;
+    isolation: isolate;
+  }
+  #game-root.turned-right { transform: rotate(90deg) translateY(-100%); }
+  #game-root.turned-left { transform: rotate(-90deg) translateX(-100%); }
+  #game-root [hidden] { display: none !important; }
+  #game-canvas, #touch-layer { touch-action: none; }
+
+  .icon-btn {
+    min-width: 42px;
+    height: 42px;
+    padding: 0 10px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    pointer-events: auto;
+    touch-action: manipulation;
+  }
+  .icon-btn svg, .landscape-note svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  #btn-fullscreen .contract, #btn-fullscreen[aria-pressed="true"] .expand,
+  #btn-mute .muted, #btn-mute[aria-pressed="true"] .audible { display: none; }
+  #btn-fullscreen[aria-pressed="true"] .contract, #btn-mute[aria-pressed="true"] .muted { display: block; }
+  #btn-pause { color: #ffde9b; border-color: rgba(245,185,66,.46); }
+  .fighting #top-controls {
+    left: calc(10px + var(--sl));
+    justify-content: space-between;
+  }
+  .fighting #btn-fullscreen, .fighting .tool-label { display: none; }
+  .fighting .icon-btn { backdrop-filter: none; background: rgba(10,7,18,.58); }
+
+  /* Scroll inside long panels. The HUD and play surface never scroll. */
+  .screen {
+    padding: calc(54px + var(--st)) calc(12px + var(--sr))
+             calc(12px + var(--sb)) calc(12px + var(--sl));
+  }
+  .panel {
+    min-width: 0;
+    max-width: 100%;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+  .panel-header > *, .field-box, .armory-layout > * { min-width: 0; }
+  .panel-header .btn { flex-shrink: 0; }
+  .panel-header .status-pill { white-space: nowrap; }
+  .form-grid { grid-template-columns: repeat(auto-fit, minmax(min(210px,100%), 1fr)); }
+  .landscape-note {
+    color: #ffdb96;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 13px;
+    margin: 4px 0 14px;
+  }
+  .portrait-phone .landscape-note { display: flex; }
+  .narrow .panel { padding: 16px; }
+  .narrow .game-title { letter-spacing: .11em; }
+  .narrow .game-subtitle, .narrow .status-pill-row { margin-bottom: 14px; }
+  .narrow .panel-header { flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 12px; }
+  .narrow .panel-title { font-size: 17px; }
+  .narrow .panel-header > .panel-title { flex: 1; }
+  .narrow .panel-header > div:not(.panel-title):last-child { width: 100%; justify-content: space-between; }
+  .narrow .status-pill-row { gap: 6px; }
+  .narrow .game-subtitle { font-size: 11px; letter-spacing: .17em; }
+  .narrow .game-title { font-size: 34px; }
+  .narrow .controls-table { font-size: 12px; }
+  .narrow .controls-table td { padding: 8px 4px; }
+  .narrow .btn { padding-left: 10px; padding-right: 10px; font-size: 13px; }
+  .narrow #camp-fight-btn, .narrow #qd-start-btn, .narrow #camp-armory-btn { width: 100%; }
+  .narrow #camp-fight-btn { order: -1; }
+  .narrow .campaign-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  .narrow .stage-card { padding: 10px; overflow-wrap: anywhere; }
+  .narrow .stage-name { font-size: 14px; }
+  .narrow .stage-meta { font-size: 11px; }
+  .narrow .form-grid, .narrow .armory-layout { grid-template-columns: minmax(0,1fr); }
+  .narrow .item-grid { grid-template-columns: 1fr; }
+  .narrow .item-title { flex-wrap: wrap; gap: 6px; }
+  .narrow .preview-card { padding: 8px; }
+  .narrow #armory-canvas { max-width: 100%; height: auto; }
+  .phone .panel { backdrop-filter: none; background-color: rgba(11,10,18,.92); }
+  .phone .panel .btn-sm { min-height: 40px; }
+  .phone .field-box select { min-height: 42px; padding: 7px; }
+  .phone #set-volume { height: 35px; }
+  .phone .control-hint { display: block; }
+  .control-hint { display: none; color: #d9dbe7; font-size: 13px; line-height: 1.55; margin: 12px 0; }
+
+  /* Use the effective, possibly rotated size for shallow screens. */
+  .shallow .screen { padding: calc(52px + var(--st)) calc(8px + var(--sr)) calc(6px + var(--sb)) calc(8px + var(--sl)); }
+  .shallow .panel { padding: 12px 16px; }
+  .shallow .panel-header { padding-bottom: 7px; margin-bottom: 9px; }
+  .shallow .panel-title { font-size: 17px; }
+  .shallow .main-menu-box { width: min(590px, 100%) !important; }
+  .shallow .game-title { font-size: 29px; letter-spacing: .12em; }
+  .shallow .game-subtitle { margin: 4px 0 8px; font-size: 10px; letter-spacing: .26em; }
+  .shallow .status-pill-row { gap: 6px; margin-bottom: 10px; }
+  .shallow .status-pill { font-size: 11px; padding: 3px 8px; }
+  .shallow .menu-btn-stack { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .shallow .btn { min-height: 41px; font-size: 12px; padding: 8px 12px; letter-spacing: .06em; }
+  .shallow .form-grid { grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin-bottom: 10px; }
+  .shallow .field-box { padding: 7px; }
+  .shallow .field-box label { font-size: 10px; letter-spacing: .05em; margin-bottom: 6px; }
+  .shallow select { font-size: 13px; }
+  .shallow #screen-quick .panel, .shallow #screen-settings .panel { width: min(740px,100%) !important; }
+  .shallow .armory-layout { grid-template-columns: 220px minmax(0,1fr); gap: 12px; }
+  .shallow #armory-canvas { width: 150px; height: auto; }
+  .shallow .campaign-grid { grid-template-columns: repeat(auto-fit,minmax(148px,1fr)); gap: 8px; }
+  .shallow .stage-card { padding: 9px; }
+  .shallow .story-card { padding: 10px; }
+  .shallow .panel-header .btn-sm { min-height: 38px; }
+
+  /* Thumb zones share one key size. Their inside edges also frame the camera. */
   #touch-layer {
     position: absolute;
-    inset: 0;
+    inset: var(--st) var(--sr) var(--sb) var(--sl);
     z-index: 20;
-    pointer-events: none;
     display: none;
+    pointer-events: none;
   }
-
-  #touch-layer.visible {
-    display: block;
-  }
-
-  #joystick-zone {
+  #touch-layer.visible { display: block; }
+  #joystick-zone, .t-btn {
     position: absolute;
-    left: 22px;
-    bottom: 24px;
-    width: 156px;
-    height: 156px;
     pointer-events: auto;
     touch-action: none;
+    -webkit-tap-highlight-color: transparent;
   }
-
-  .joy-base {
-    position: absolute;
-    inset: 12px;
+  #joystick-zone {
+    left: var(--pad);
+    bottom: var(--pad);
+    width: var(--stick);
+    height: var(--stick);
     border-radius: 50%;
-    background: rgba(12, 12, 20, 0.42);
-    border: 2px solid rgba(255, 255, 255, 0.22);
-    backdrop-filter: blur(4px);
+    background: radial-gradient(circle,rgba(17,12,29,.32) 34%,rgba(10,8,20,.6) 80%);
+    border: 1.5px solid rgba(244,232,217,.42);
+    box-shadow: 0 3px 10px #06031166, inset 0 0 0 4px #0a06164d;
   }
-
+  .joy-base { position: absolute; inset: 7%; border: 1px solid #fff2; border-radius: 50%; }
+  .joy-base svg { width: 100%; height: 100%; fill: #fff9; }
   .joy-stick {
     position: absolute;
-    width: 58px;
-    height: 58px;
-    left: 49px;
-    top: 49px;
+    width: 43%; height: 43%; top: 28.5%; left: 28.5%;
     border-radius: 50%;
-    background: radial-gradient(circle at 35% 35%, rgba(255, 255, 255, 0.65), rgba(200, 200, 220, 0.28));
-    border: 2px solid rgba(255, 255, 255, 0.5);
-    transition: transform 0.03s linear;
-  }
-
-  #action-pad {
-    position: absolute;
-    right: 18px;
-    bottom: 20px;
-    width: 260px;
-    height: 210px;
+    background: radial-gradient(circle at 35% 25%,#eddcbed9,#937e89a8 64%,#564557a3);
+    box-shadow: 0 3px 8px #08051977, inset 0 0 0 3px #100b1c35;
+    border: 1.5px solid #ffeadaaa;
     pointer-events: none;
   }
-
+  #action-pad { position: absolute; right: var(--pad); bottom: var(--pad); pointer-events: none; }
   .t-btn {
-    position: absolute;
-    pointer-events: auto;
-    touch-action: none;
-    border-radius: 50%;
-    background: rgba(16, 16, 26, 0.56);
-    border: 2px solid rgba(255, 255, 255, 0.28);
+    width: var(--key);
+    height: var(--key);
     color: #fff;
-    font-weight: 900;
-    font-size: 12px;
-    letter-spacing: 0.04em;
+    border-radius: 50%;
+    border: 2px solid var(--rim);
+    background: radial-gradient(ellipse at 50% 20%,#282438b3,#080814d4 85%);
+    font: 800 clamp(9px, calc(var(--key) * .19), 13px) system-ui, sans-serif;
+    text-shadow: 0 1px 3px #080610;
+    box-shadow: 0 3px 8px #08041866, inset 0 0 0 3px #ffffff0b;
     display: flex;
     align-items: center;
     justify-content: center;
-    backdrop-filter: blur(4px);
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    transition: transform .06s, background-color .06s;
   }
-
-  .t-btn.pressed {
-    background: rgba(255, 51, 102, 0.65);
-    border-color: #fff;
-    transform: scale(0.92);
-  }
-
-  /* Ergonomic arcade button arc on right side */
-  #t-punch  { width: 62px; height: 62px; right: 140px; bottom: 8px; border-color: rgba(96, 165, 250, 0.6); }
-  #t-kick   { width: 62px; height: 62px; right: 72px;  bottom: 24px; border-color: rgba(52, 211, 153, 0.6); }
-  #t-weapon { width: 68px; height: 68px; right: 2px;   bottom: 58px; border-color: rgba(251, 113, 133, 0.75); font-size: 13px; }
-  #t-heavy  { width: 54px; height: 54px; right: 6px;   bottom: 136px; border-color: rgba(245, 185, 66, 0.75); font-size: 11px; }
-  #t-block  { width: 58px; height: 58px; right: 142px; bottom: 82px; border-color: rgba(226, 232, 240, 0.65); }
-  #t-special{ width: 58px; height: 58px; right: 74px;  bottom: 102px; border-color: rgba(192, 132, 252, 0.8); }
-  #t-throw  { width: 50px; height: 50px; right: 198px; bottom: 48px; border-color: rgba(56, 189, 248, 0.65); font-size: 10px; }
-  #t-roll   { width: 52px; height: 52px; left: 46px;   bottom: 184px; pointer-events: auto; border-color: rgba(250, 204, 21, 0.6); font-size: 11px; }
-
-  @media (max-width: 640px) {
-    .panel { padding: 16px; }
-    #joystick-zone { left: 10px; bottom: 12px; transform: scale(0.88); transform-origin: bottom left; }
-    #t-roll { left: 30px; bottom: 152px; transform: scale(0.88); }
-    #action-pad { right: 10px; bottom: 10px; transform: scale(0.88); transform-origin: bottom right; }
+  .t-btn.pressed { background: #903052e0; border-color: #fff; transform: scale(.92); }
+  #t-punch, #t-block { right: calc(var(--key) * 2.24); }
+  #t-kick, #t-special { right: calc(var(--key) * 1.12); }
+  #t-weapon, #t-heavy { right: 0; }
+  #t-punch  { bottom: 0; --rim: #85bcff; }
+  #t-block  { bottom: calc(var(--key) * 1.12); --rim: #d1d8ed; }
+  #t-kick   { bottom: calc(var(--key) * .17); --rim: #5cdbb8; }
+  #t-special{ bottom: calc(var(--key) * 1.29); --rim: #c58bf6; }
+  #t-weapon { bottom: calc(var(--key) * .34); --rim: #ff6089; background: radial-gradient(ellipse at 45% 16%,#9c234bcc,#390a24cb); }
+  #t-heavy  { bottom: calc(var(--key) * 1.46); --rim: #f6b84f; }
+  #t-throw, #t-roll { left: calc(var(--pad) + var(--key) * 2.24); }
+  #t-throw  { bottom: calc(var(--pad) + var(--key) * 1.12); --rim: #4ed2ff; }
+  #t-roll   { bottom: var(--pad); --rim: #ffce53; }
+  @media (prefers-reduced-motion: reduce) {
+    .t-btn, .btn, .icon-btn { transition: none; }
   }
 </style>
 </head>
@@ -614,21 +727,40 @@
 <div id="game-root">
   <canvas id="game-canvas"></canvas>
 
-  <!-- Quick Top-Right Utility Buttons -->
   <div id="top-controls">
-    <button id="btn-mute" class="icon-btn" title="Toggle Audio">SOUND: ON</button>
-    <button id="btn-pause" class="icon-btn" style="display:none;" title="Pause (Esc / P)">PAUSE ||</button>
+    <button id="btn-mute" type="button" class="icon-btn" title="Toggle sound" aria-label="Mute sound" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-5v16l-5-5H3z"/>
+        <path class="audible" d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
+        <path class="muted" d="m16 9 6 6m0-6-6 6"/>
+      </svg>
+      <span class="tool-label" id="sound-label">Sound on</span>
+    </button>
+    <button id="btn-flip" type="button" class="icon-btn" hidden title="Flip screen" aria-label="Flip screen">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4v6h6m-6 0a9 9 0 1 1 2 8"/></svg>Flip
+    </button>
+    <button id="btn-fullscreen" type="button" class="icon-btn" hidden title="Full screen" aria-label="Full screen" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24">
+        <path class="expand" d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/>
+        <path class="contract" d="M9 3v6H3m12-6v6h6m0 6h-6v6m-6 0v-6H3"/>
+      </svg>
+    </button>
+    <button id="btn-pause" type="button" class="icon-btn" hidden title="Pause (Esc / P)" aria-label="Pause game">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg>
+    </button>
   </div>
 
   <!-- Mobile / Touch Virtual Controls -->
   <div id="touch-layer">
     <div id="joystick-zone">
-      <div class="joy-base"></div>
+      <div class="joy-base" aria-hidden="true">
+        <svg viewBox="0 0 100 100"><path d="M50 4l-5 6h10zM50 96l-5-6h10zM4 50l6 5V45zM96 50l-6 5V45z"/></svg>
+      </div>
       <div id="joy-stick" class="joy-stick"></div>
     </div>
     <button id="t-roll" class="t-btn" data-act="roll">ROLL</button>
+    <button id="t-throw" class="t-btn" data-act="throw">KUNAI</button>
     <div id="action-pad">
-      <button id="t-throw" class="t-btn" data-act="throw">KUNAI</button>
       <button id="t-punch" class="t-btn" data-act="punch">PUNCH</button>
       <button id="t-block" class="t-btn" data-act="block">BLOCK</button>
       <button id="t-kick" class="t-btn" data-act="kick">KICK</button>
@@ -681,6 +813,10 @@
         <p id="story-text" class="story-quote"></p>
       </div>
 
+      <div class="landscape-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="20" height="12" rx="3"/><path d="M18 13v4M3 6q3-5 10-3l3 2m-1-4 1 4-4 1"/></svg>
+        Turn your phone sideways to play
+      </div>
       <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
         <button class="btn btn-gold" id="camp-armory-btn">Visit Armory</button>
         <button class="btn btn-primary" id="camp-fight-btn">Enter Duel</button>
@@ -724,6 +860,10 @@
             <option value="axe">Titan Executioner Axe</option>
           </select>
         </div>
+      </div>
+      <div class="landscape-note">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="9" width="20" height="12" rx="3"/><path d="M18 13v4M3 6q3-5 10-3l3 2m-1-4 1 4-4 1"/></svg>
+        Turn your phone sideways to play
       </div>
       <div style="display:flex;justify-content:flex-end;gap:12px;">
         <button class="btn btn-primary" id="qd-start-btn">Start Duel</button>
@@ -795,6 +935,7 @@
       </div>
 
       <div class="section-label">Combat Controls &amp; Techniques</div>
+      <p class="control-hint">Play sideways. Drag the stick to move, up to jump or down to crouch. Use Roll and Kunai on the left. Hold Block or tap just before a hit to parry. Hold Slash for a heavy strike. Pause to change full screen or flip a sideways display.</p>
       <table class="controls-table">
         <tr><td><strong>Move / Jump / Crouch</strong></td><td><kbd>A</kbd> / <kbd>D</kbd> Move, <kbd>W</kbd> Jump, <kbd>S</kbd> Crouch (ducks high strikes &amp; kunai)</td></tr>
         <tr><td><strong>Dodge-Roll (Invincible)</strong></td><td>Double-tap <kbd>A</kbd> or <kbd>D</kbd> (or <kbd>Shift</kbd>) to roll through attacks</td></tr>
@@ -1243,7 +1384,8 @@ const Input = {
   weaponHeavyFired: false,
 
   init() {
-    this.isTouchDevice = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+    this.isTouchDevice = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0) ||
+      !!window.matchMedia?.("(pointer: coarse)").matches;
 
     window.addEventListener("keydown", (e) => {
       AudioEngine.unlock();
@@ -1281,91 +1423,91 @@ const Input = {
       this.justReleased[e.code] = true;
     });
 
-    window.addEventListener("blur", () => {
-      this.keys = {};
-      this.touchActions = {};
-      this.joyX = 0;
-      this.joyY = 0;
-    });
-
+    window.addEventListener("blur", () => this.clear());
     this.initTouchControls();
+  },
+
+  clear() {
+    this.keys = {};
+    this.touchActions = {};
+    this.actionOwners.clear();
+    this.endFrame();
+    this.weaponHoldFrames = 0;
+    this.weaponHeavyFired = false;
+    this.lastTapTime = { left: -9999, right: -9999 };
+    this.resetStick();
+    document.querySelectorAll(".t-btn.pressed").forEach(btn => btn.classList.remove("pressed"));
+  },
+
+  actionOwners: new Map(),
+
+  resetStick() {
+    this.joyActive = false;
+    this.joyTouchId = null;
+    this.joyX = 0;
+    this.joyY = 0;
+    document.getElementById("joy-stick").style.transform = "";
   },
 
   initTouchControls() {
     const joyZone = document.getElementById("joystick-zone");
     const joyStick = document.getElementById("joy-stick");
-    const maxRadius = 46;
 
     const updateStick = (clientX, clientY) => {
       const rect = joyZone.getBoundingClientRect();
-      const cx = rect.left + rect.width * 0.5;
-      const cy = rect.top + rect.height * 0.5;
-      let dx = clientX - cx;
-      let dy = clientY - cy;
-      const dist = Math.hypot(dx, dy);
-      if (dist > maxRadius) {
-        dx = (dx / dist) * maxRadius;
-        dy = (dy / dist) * maxRadius;
-      }
-      joyStick.style.transform = `translate(${dx}px, ${dy}px)`;
+      const maxRadius = Math.max(1, rect.width * 0.28);
+      let dx = clientX - rect.left - rect.width * .5;
+      let dy = clientY - rect.top - rect.height * .5;
+      const turn = GameView.layout.turn;
+      if (turn) [dx, dy] = [turn * dy, -turn * dx];
+      const distance = Math.max(maxRadius, Math.hypot(dx, dy));
+      const x = dx / distance, y = dy / distance;
+      joyStick.style.transform = "translate(" + (x * maxRadius) + "px," + (y * maxRadius) + "px)";
       const prevY = this.joyY;
-      this.joyX = Math.abs(dx / maxRadius) > 0.22 ? (dx / maxRadius) : 0;
-      this.joyY = Math.abs(dy / maxRadius) > 0.25 ? (dy / maxRadius) : 0;
-      if (this.joyY < -0.52 && prevY >= -0.52) {
-        this.touchJustPressed.jump = true;
-      }
-    };
-
-    const resetStick = () => {
-      this.joyActive = false;
-      this.joyTouchId = null;
-      this.joyX = 0;
-      this.joyY = 0;
-      joyStick.style.transform = "translate(0px, 0px)";
+      this.joyX = Math.abs(x) > .22 ? x : 0;
+      this.joyY = Math.abs(y) > .25 ? y : 0;
+      if (this.joyY < -.52 && prevY >= -.52) this.touchJustPressed.jump = true;
     };
 
     joyZone.addEventListener("pointerdown", (e) => {
       e.preventDefault();
+      if (this.joyActive || Game.mode !== "fight") return;
       AudioEngine.unlock();
       this.joyActive = true;
       this.joyTouchId = e.pointerId;
       joyZone.setPointerCapture(e.pointerId);
       updateStick(e.clientX, e.clientY);
     });
-
     joyZone.addEventListener("pointermove", (e) => {
-      if (this.joyActive && e.pointerId === this.joyTouchId) {
-        updateStick(e.clientX, e.clientY);
-      }
+      if (this.joyActive && e.pointerId === this.joyTouchId) updateStick(e.clientX, e.clientY);
     });
+    const endings = ["pointerup", "pointercancel", "lostpointercapture"];
+    for (const event of endings) {
+      joyZone.addEventListener(event, e => {
+        if (e.pointerId === this.joyTouchId) this.resetStick();
+      });
+    }
 
-    joyZone.addEventListener("pointerup", (e) => {
-      if (e.pointerId === this.joyTouchId) resetStick();
-    });
-    joyZone.addEventListener("pointercancel", (e) => {
-      if (e.pointerId === this.joyTouchId) resetStick();
-    });
-
-    document.querySelectorAll(".t-btn").forEach((btn) => {
+    document.querySelectorAll(".t-btn").forEach(btn => {
       const act = btn.dataset.act;
-      const press = (e) => {
+      btn.addEventListener("pointerdown", e => {
         e.preventDefault();
+        if (Game.mode !== "fight" || this.actionOwners.has(act)) return;
         AudioEngine.unlock();
-        if (!this.touchActions[act]) {
-          this.touchJustPressed[act] = true;
-        }
+        this.actionOwners.set(act, e.pointerId);
+        btn.setPointerCapture(e.pointerId);
+        this.touchJustPressed[act] = true;
         this.touchActions[act] = true;
         btn.classList.add("pressed");
-      };
-      const release = (e) => {
-        e.preventDefault();
-        this.touchActions[act] = false;
-        btn.classList.remove("pressed");
-      };
-      btn.addEventListener("pointerdown", press);
-      btn.addEventListener("pointerup", release);
-      btn.addEventListener("pointercancel", release);
-      btn.addEventListener("pointerleave", release);
+      });
+      for (const event of endings) {
+        btn.addEventListener(event, e => {
+          if (this.actionOwners.get(act) !== e.pointerId) return;
+          this.actionOwners.delete(act);
+          this.touchActions[act] = false;
+          btn.classList.remove("pressed");
+        });
+      }
     });
   },
 
@@ -1467,11 +1609,14 @@ const AudioEngine = {
   },
 
   syncVolume() {
+    const btn = document.getElementById("btn-mute");
+    const sound = SaveData.settings.sound;
+    document.getElementById("sound-label").textContent = sound ? "Sound on" : "Sound off";
+    btn.setAttribute("aria-label", sound ? "Mute sound" : "Enable sound");
+    btn.setAttribute("aria-pressed", String(!sound));
     if (!this.ctx || !this.masterGain) return;
     const target = SaveData.settings.sound ? SaveData.settings.volume : 0;
     this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.04);
-    const btn = document.getElementById("btn-mute");
-    if (btn) btn.textContent = SaveData.settings.sound ? "SOUND: ON" : "SOUND: OFF";
   },
 
   startDrone() {
@@ -3822,6 +3967,181 @@ class AIController {
 /* ============================================================================
    9. GAME CONTROLLER, COMBAT RESOLUTION, HUD, MENUS & 60 FPS MAIN LOOP
    ============================================================================ */
+/* A match always uses landscape coordinates on phones. Prefer native landscape
+   in full screen. If the OS keeps portrait, rotate the entire play surface,
+   including dialogs, and undo that same rotation for joystick vectors. */
+function screenLayout(width, height, edges, phone, playing, flip) {
+  const turn = phone && playing && height > width ? (flip ? -1 : 1) : 0;
+  const w = turn ? height : width;
+  const h = turn ? width : height;
+  const [top, right, bottom, left] = edges.map((_, i) => edges[(i + turn + 4) % 4]);
+  const innerW = w - left - right;
+  const innerH = h - top - bottom;
+  const pad = Math.max(8, Math.min(20, Math.round(innerH * 0.034)));
+  // Three buttons per side, with clearance for both thumbs on small devices.
+  const preferred = Math.max(44, Math.min(68, innerW * .071, innerH * .155));
+  const key = Math.floor(Math.min(preferred, (innerW - 2 * pad) / 7.8, (innerH - pad - 56) / 2.5));
+  return { w, h, turn, top, right, bottom, left, innerW, innerH, pad, key: Math.max(1, key) };
+}
+
+const GameView = {
+  root: null,
+  layout: null,
+  playing: false,
+  phone: false,
+  touch: false,
+  flip: false,
+  automaticFull: false,
+  lockRequested: false,
+
+  init() {
+    this.root = document.getElementById("game-root");
+    document.getElementById("btn-fullscreen").addEventListener("click", () => {
+      if (this.full()) this.leaveFull();
+      else this.enterFull(false);
+    });
+    document.getElementById("btn-flip").addEventListener("click", () => {
+      this.flip = !this.flip;
+      this.resize();
+    });
+    let queued = false;
+    const refresh = () => {
+      if (queued) return;
+      queued = true;
+      requestAnimationFrame(() => { queued = false; this.resize(); });
+    };
+    window.addEventListener("resize", refresh);
+    window.addEventListener("orientationchange", refresh);
+    window.visualViewport?.addEventListener("resize", refresh);
+    window.visualViewport?.addEventListener("scroll", refresh);
+    screen.orientation?.addEventListener?.("change", refresh);
+    const fullChanged = () => {
+      this.resize();
+      if (this.full() && this.playing) this.lock();
+      if (!this.full()) {
+        this.automaticFull = false;
+        this.unlock();
+      }
+    };
+    document.addEventListener("fullscreenchange", fullChanged);
+    document.addEventListener("webkitfullscreenchange", fullChanged);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && Game.mode === "fight") Game.togglePause();
+      if (!document.hidden) refresh();
+    });
+    this.resize();
+  },
+
+  full() {
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  },
+
+  async enterFull(automatic) {
+    const el = document.documentElement;
+    if (this.full() || !(document.fullscreenEnabled || document.webkitFullscreenEnabled)) return;
+    this.automaticFull = automatic;
+    try {
+      if (el.requestFullscreen) await el.requestFullscreen({ navigationUI: "hide" });
+      else if (el.webkitRequestFullscreen) await el.webkitRequestFullscreen();
+      else this.automaticFull = false;
+    } catch {
+      // Embedded browsers may prohibit full screen. The rotated layout still works.
+      this.automaticFull = false;
+      this.resize();
+    }
+  },
+
+  async leaveFull() {
+    this.automaticFull = false;
+    if (!this.full()) return;
+    try {
+      if (document.exitFullscreen) await document.exitFullscreen();
+      else await document.webkitExitFullscreen?.();
+    } catch { this.resize(); }
+  },
+
+  async lock() {
+    if (!this.phone || !this.full() || this.lockRequested || !screen.orientation?.lock) return;
+    this.lockRequested = true;
+    try {
+      await screen.orientation.lock("landscape");
+    } catch {
+      this.lockRequested = false;
+    }
+    this.resize();
+  },
+
+  unlock() {
+    if (!this.lockRequested) return;
+    this.lockRequested = false;
+    try { screen.orientation?.unlock?.(); } catch { /* Already unlocked by the OS. */ }
+  },
+
+  sync() {
+    const wasPlaying = this.playing;
+    this.playing = Game.mode !== "menu";
+    Input.clear();
+    this.resize();
+    if (this.playing && !wasPlaying && this.phone) {
+      // beginMatch is called synchronously from a deliberate Start / Enter Duel tap.
+      if (this.full()) this.lock();
+      else this.enterFull(true);
+    } else if (!this.playing && wasPlaying) {
+      this.unlock();
+      if (this.automaticFull) this.leaveFull();
+    }
+  },
+
+  resize() {
+    const vp = window.visualViewport;
+    const width = Math.floor(vp?.width || window.innerWidth);
+    const height = Math.floor(vp?.height || window.innerHeight);
+    if (!width || !height) return;
+    const style = getComputedStyle(document.body);
+    const edges = [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft]
+      .map(value => Math.ceil(parseFloat(value) || 0));
+    this.phone = (Input.isTouchDevice || SaveData.settings.touchMode === "on") && Math.min(width, height) <= 600;
+    this.touch = SaveData.settings.touchMode === "on" ||
+      (SaveData.settings.touchMode === "auto" && Input.isTouchDevice);
+    const next = screenLayout(width, height, edges, this.phone, this.playing, this.flip);
+    const { w, h, turn, top, right, bottom, left, pad, key } = next;
+    if (this.layout && (this.layout.turn !== turn || this.layout.key !== key ||
+        (this.layout.w > this.layout.h) !== (w > h))) Input.clear();
+    this.layout = next;
+    const root = this.root;
+    root.style.left = (vp?.offsetLeft || 0) + "px";
+    root.style.top = (vp?.offsetTop || 0) + "px";
+    root.style.width = w + "px";
+    root.style.height = h + "px";
+    const sizes = { st: top, sr: right, sb: bottom, sl: left, key, stick: key * 2.12, pad };
+    for (const [name, value] of Object.entries(sizes)) root.style.setProperty("--" + name, value + "px");
+    root.classList.toggle("turned-right", turn === 1);
+    root.classList.toggle("turned-left", turn === -1);
+    root.classList.toggle("phone", this.phone);
+    root.classList.toggle("portrait-phone", this.phone && h > w);
+    root.classList.toggle("shallow", h <= 510 && w >= 510);
+    root.classList.toggle("narrow", w < 510);
+    const fighting = Game.mode === "fight";
+    root.classList.toggle("fighting", fighting);
+    document.getElementById("touch-layer").classList.toggle("visible", fighting && this.touch);
+    document.getElementById("btn-pause").hidden = !fighting;
+    document.getElementById("btn-flip").hidden = !turn || fighting;
+    const fullBtn = document.getElementById("btn-fullscreen");
+    const active = this.full();
+    fullBtn.hidden = !active && !(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+    fullBtn.title = active ? "Exit full screen" : "Full screen";
+    fullBtn.setAttribute("aria-label", fullBtn.title);
+    fullBtn.setAttribute("aria-pressed", String(active));
+
+    // No need to redraw a three-megapixel buffer just to update the browser bars.
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+    if (Game.canvas.width !== cw) Game.canvas.width = cw;
+    if (Game.canvas.height !== ch) Game.canvas.height = ch;
+  }
+};
+
+
 const Game = {
   canvas: null,
   ctx: null,
@@ -3863,13 +4183,12 @@ const Game = {
     this.armoryCanvas = document.getElementById("armory-canvas");
     this.armoryCtx = this.armoryCanvas.getContext("2d");
 
-    this.resize();
-    window.addEventListener("resize", () => this.resize());
-
     Input.init();
+    GameView.init();
+    AudioEngine.syncVolume();
     UI.init();
     this.setupMenuShowcase();
-    this.updateTouchVisibility();
+    GameView.sync();
 
     // Start Fixed-Timestep 60 FPS Loop
     let lastTime = performance.now();
@@ -3891,19 +4210,6 @@ const Game = {
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
-  },
-
-  resize() {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.canvas.width = Math.max(1, Math.floor(window.innerWidth * dpr));
-    this.canvas.height = Math.max(1, Math.floor(window.innerHeight * dpr));
-  },
-
-  updateTouchVisibility() {
-    const layer = document.getElementById("touch-layer");
-    const mode = SaveData.settings.touchMode;
-    const show = this.mode === "fight" && (mode === "on" || (mode === "auto" && Input.isTouchDevice));
-    layer.classList.toggle("visible", show);
   },
 
   getPlayerStats() {
@@ -4010,8 +4316,7 @@ const Game = {
     this.pWins = 0;
     this.eWins = 0;
     UI.hideAllScreens();
-    document.getElementById("btn-pause").style.display = "inline-block";
-    this.updateTouchVisibility();
+    GameView.sync();
     ArenaRenderer.initParticles(this.arenaId);
     this.startRound();
   },
@@ -4040,11 +4345,11 @@ const Game = {
     if (this.mode === "fight") {
       this.mode = "paused";
       UI.showScreen("screen-pause");
-      this.updateTouchVisibility();
+      GameView.sync();
     } else if (this.mode === "paused") {
       this.mode = "fight";
       UI.hideAllScreens();
-      this.updateTouchVisibility();
+      GameView.sync();
     }
   },
 
@@ -4430,8 +4735,7 @@ const Game = {
 
   finishMatch() {
     this.mode = "result";
-    document.getElementById("btn-pause").style.display = "none";
-    this.updateTouchVisibility();
+    GameView.sync();
 
     const won = this.pWins > this.eWins;
     let reward = 0;
@@ -4460,37 +4764,61 @@ const Game = {
 
   render() {
     const ctx = this.ctx;
-    const viewW = this.canvas.width;
-    const viewH = this.canvas.height;
+    const layout = GameView.layout;
+    const { w, h, left, top, innerW, innerH, pad, key } = layout;
+    const W = CONFIG.STAGE_W, H = CONFIG.STAGE_H, ground = CONFIG.GROUND_Y;
+    if (innerW <= 0 || innerH <= 0) return;
+    const playing = GameView.playing;
+    const mobile = playing && (GameView.phone || GameView.touch) && w > h;
+    const fit = Math.min(w / W, h / H);
+    const cover = Math.max(w / W, h / H);
+    const scale = mobile || (!playing && GameView.phone) ? cover : fit;
+    const baseX = (w - W * scale) / 2;
+    // Crop decorative sky and foreground on wide phones, never the HUD.
+    const floorY = mobile ? Math.max(h - (H - ground) * scale, top + innerH * .765)
+                          : (h - H * scale) / 2 + ground * scale;
+    const baseY = floorY - ground * scale;
+    const zoom = mobile ? Math.max(1, this.camZoom) : this.camZoom;
 
     ctx.save();
+    ctx.scale(this.canvas.width / w, this.canvas.height / h);
     ctx.fillStyle = "#040408";
-    ctx.fillRect(0, 0, viewW, viewH);
-
-    // Responsive Uniform Scale to fit 1280x720 stage cleanly inside any screen
-    const scale = Math.min(viewW / CONFIG.STAGE_W, viewH / CONFIG.STAGE_H);
-    const offX = (viewW - CONFIG.STAGE_W * scale) * 0.5;
-    const offY = (viewH - CONFIG.STAGE_H * scale) * 0.5;
-
-    ctx.translate(offX, offY);
-    ctx.scale(scale, scale);
-
+    ctx.fillRect(0, 0, w, h);
+    ctx.save();
     ctx.beginPath();
-    ctx.rect(0, 0, CONFIG.STAGE_W, CONFIG.STAGE_H);
+    ctx.rect(baseX, baseY, W * scale, H * scale);
     ctx.clip();
 
-    // Camera Zoom & Screen Shake Transform around Stage Center
+    // Keep painted scenery full bleed, with the action anchored to its floor.
     ctx.save();
-    ctx.translate(CONFIG.STAGE_W * 0.5 + FX.shakeX, CONFIG.STAGE_H * 0.58 + FX.shakeY);
-    ctx.scale(this.camZoom, this.camZoom);
-    ctx.translate(-CONFIG.STAGE_W * 0.5, -CONFIG.STAGE_H * 0.58);
-
-    // 1. Painted 3-Layer Parallax Arena
+    ctx.translate(baseX, baseY);
+    ctx.scale(scale, scale);
+    const pivot = mobile ? ground : H * .58;
+    ctx.translate(W * .5 + FX.shakeX, pivot + FX.shakeY);
+    ctx.scale(zoom, zoom);
+    ctx.translate(-W * .5, -pivot);
     ArenaRenderer.draw(ctx, this.arenaId, this.camX, this.globalTime, this.eclipseMode);
 
-    // 2. World Space Entities (shifted subtly by foreground camera X)
-    ctx.save();
-    ctx.translate(-this.camX * 0.35, 0);
+    if (mobile) {
+      ctx.restore();
+      ctx.save();
+      // Fit both silhouettes between the two thumb zones, even at the arena
+      // walls. Apply one uniform transform to fighters, hits, FX and weapons.
+      const margin = GameView.touch ? pad + 3.24 * key : 12;
+      const lane = Math.max(innerW * .4, innerW - 2 * margin);
+      const mid = (this.player.x + this.enemy.x) / 2;
+      const separation = Math.abs(this.player.x - this.enemy.x);
+      const near = Math.max(.1, Math.min(innerH * zoom / 470, (floorY - top - 54) / 350));
+      const far = lane / (separation + 110);
+      const unit = Math.min(near, far);
+      const slack = Math.max(0, (lane / unit - separation - 110) / 2);
+      const focus = Math.max(mid - slack, Math.min(mid + slack, W / 2 + this.camX));
+      ctx.translate(left + innerW / 2 + FX.shakeX * unit, floorY + FX.shakeY * unit);
+      ctx.scale(unit, unit);
+      ctx.translate(-focus, -ground);
+    } else {
+      ctx.translate(-this.camX * .35, 0);
+    }
 
     // Arena edge stone/wood boundary pillars
     [CONFIG.ARENA_LEFT - 34, CONFIG.ARENA_RIGHT + 34].forEach((bx) => {
@@ -4519,8 +4847,9 @@ const Game = {
     // Draw Sparks, Dust, Shockwave Rings & Floating Numbers
     FX.drawWorld(ctx);
 
-    ctx.restore(); // end world shift
-    ctx.restore(); // end camera zoom/shake
+    ctx.restore(); // world
+    ctx.translate(baseX, baseY);
+    ctx.scale(scale, scale);
 
     // Screen KO Impact Flash
     if (FX.flashAlpha > 0) {
@@ -4540,11 +4869,14 @@ const Game = {
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, CONFIG.STAGE_W, CONFIG.STAGE_H);
 
-    // Combat HUD & Round Banners
-    if (this.mode === "fight" || this.mode === "paused" || this.mode === "result") {
-      this.drawHUD(ctx);
+    ctx.restore(); // stage
+    if (playing) {
+      // Draw the interface in screen space, outside the camera crop and shake.
+      const hud = Math.min(Math.max(.56, innerW / 1150), innerH / 365, 1.5);
+      ctx.translate(left, top);
+      ctx.scale(hud, hud);
+      this.drawHUD(ctx, innerW / hud, innerH / hud, hud);
     }
-
     ctx.restore();
   },
 
@@ -4601,9 +4933,10 @@ const Game = {
     }
   },
 
-  drawHUD(ctx) {
+  drawHUD(ctx, W, H, unit) {
     if (!this.player || !this.enemy) return;
-    const W = CONFIG.STAGE_W;
+    const inset = Math.max(56, 61 / unit);
+    const barW = Math.max(16, W / 2 - inset - 65);
 
     // Center Round Timer Box
     ctx.save();
@@ -4621,8 +4954,8 @@ const Game = {
     ctx.fillText(Math.ceil(this.roundTimer).toString(), W * 0.5, 55);
 
     // Player (Left) & Opponent (Right) Bars
-    this.drawFighterHUD(ctx, this.player, 56, 24, 495, false, this.pWins);
-    this.drawFighterHUD(ctx, this.enemy, W - 56 - 495, 24, 495, true, this.eWins);
+    this.drawFighterHUD(ctx, this.player, inset, 24, barW, false, this.pWins, unit);
+    this.drawFighterHUD(ctx, this.enemy, W - inset - barW, 24, barW, true, this.eWins, unit);
 
     // Combo Callout Badge
     if (this.player.comboCounter >= 2) {
@@ -4641,6 +4974,7 @@ const Game = {
     // Center Dramatic Round / KO Banner
     if (this.bannerText) {
       ctx.save();
+      ctx.translate(0, H * .425 - 327);
       ctx.fillStyle = "rgba(5, 5, 10, 0.68)";
       ctx.fillRect(0, 268, W, 118);
       ctx.strokeStyle = "rgba(245, 185, 66, 0.45)";
@@ -4668,17 +5002,17 @@ const Game = {
     ctx.restore();
   },
 
-  drawFighterHUD(ctx, f, x, y, w, alignRight, wins) {
+  drawFighterHUD(ctx, f, x, y, w, alignRight, wins, unit) {
     const hpRatio = Math.max(0, f.hp / f.maxHp);
     const trailRatio = Math.max(0, f.displayHp / f.maxHp);
     const rageRatio = Math.max(0, f.rage / CONFIG.RAGE_MAX);
 
     // Name & Round Win Orbs
-    ctx.font = '800 15px "Segoe UI", sans-serif';
+    ctx.font = '800 ' + Math.max(15, 11.5 / unit) + 'px "Segoe UI", sans-serif';
     ctx.fillStyle = "#f9fafb";
     ctx.textAlign = alignRight ? "right" : "left";
     const nameX = alignRight ? x + w : x;
-    ctx.fillText(f.name.toUpperCase(), nameX, y + 12);
+    ctx.fillText(f.name.toUpperCase(), nameX, y + 12, Math.max(10, w - 52));
 
     // Best-of-3 Round Orbs
     for (let r = 0; r < CONFIG.ROUNDS_TO_WIN; r++) {
@@ -4833,7 +5167,7 @@ const UI = {
     document.getElementById("set-touch").addEventListener("change", (e) => {
       SaveData.settings.touchMode = e.target.value;
       saveProgress();
-      Game.updateTouchVisibility();
+      GameView.sync();
     });
     document.getElementById("settings-back-btn").addEventListener("click", () => {
       AudioEngine.playUI();
@@ -4870,7 +5204,6 @@ const UI = {
     });
     document.getElementById("pause-quit").addEventListener("click", () => {
       AudioEngine.playUI();
-      document.getElementById("btn-pause").style.display = "none";
       this.openMainMenu();
     });
 
@@ -4901,15 +5234,18 @@ const UI = {
   },
 
   showScreen(id) {
-    this.hideAllScreens();
     const el = document.getElementById(id);
-    if (el) el.classList.add("active");
+    if (!el || el.classList.contains("active")) return;
+    this.hideAllScreens();
+    el.classList.add("active");
+    const panel = el.querySelector(".panel");
+    if (panel) panel.scrollTop = 0;
   },
 
   openMainMenu() {
     Game.mode = "menu";
     Game.setupMenuShowcase();
-    Game.updateTouchVisibility();
+    GameView.sync();
     this.refreshMenuHeader();
     this.showScreen("screen-menu");
   },
@@ -4923,7 +5259,7 @@ const UI = {
 
   openCampaign() {
     Game.mode = "menu";
-    Game.updateTouchVisibility();
+    GameView.sync();
     document.getElementById("camp-coins").textContent = SaveData.coins;
 
     const maxUnlocked = Math.min(8, SaveData.highestStage);
@@ -4972,7 +5308,7 @@ const UI = {
   openArmory() {
     Game.mode = "menu";
     Game.setupMenuShowcase();
-    Game.updateTouchVisibility();
+    GameView.sync();
     this.renderArmoryDOM();
     this.showScreen("screen-armory");
   },
